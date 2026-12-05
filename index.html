@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="BeejSakshi concept prototype: reference-controlled maize seed-lot screening (simulated data).">
+<title>BeejSakshi Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: phone app (left) driven by a live decision-engine console (right), simulation bench below. Single dark look matching the pitch deck. */
+:root{
+  --night:#0C1425; --deep:#141B3A; --panel:#1A2350; --line:#2C376E;
+  --gold:#E9B85E; --mint:#79D8AB; --coral:#E98282; --amber:#F2C14E; --lav:#C9C8F0; --ivory:#F5F3EB;
+  --forest:#1F4D3A; --ink:#1D2A24; --muted:#5B6B60; --blot:#2F4A73;
+  --display:"Manrope","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 30% 0%,#1d2468 0%,var(--night) 60%) fixed,var(--night);color:var(--ivory);font-family:var(--display);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:22px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;color:var(--gold);letter-spacing:-.01em}
+.brand p{margin:0;color:var(--lav);font-size:15px}
+.badge{font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;border-radius:999px;border:1.5px solid var(--mint);color:var(--mint);background:rgba(121,216,171,.08)}
+.team{color:var(--lav);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* phone */
+.phone{background:#0A0F1C;border-radius:46px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.45);max-width:420px;width:100%;margin:0 auto}
+.screen{background:var(--ivory);color:var(--ink);border-radius:36px;min-height:760px;padding:18px 20px 22px;display:flex;flex-direction:column;gap:12px}
+.status{display:flex;justify-content:space-between;font:600 12px var(--mono);color:var(--ink)}
+.appbar h2{margin:0;font-size:22px;color:var(--forest);font-weight:800}
+.appbar small{color:var(--muted);font-size:13px}
+.steps{display:flex;gap:6px}
+.steps button{flex:1;border:0;border-radius:10px;padding:8px 4px;font:700 12px var(--display);background:#E6E1D3;color:var(--muted);cursor:pointer}
+.steps button[aria-current="step"]{background:var(--forest);color:var(--ivory)}
+.field{display:grid;gap:4px}
+.field label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select{font:600 16px var(--display);color:var(--ink);background:#fff;border:1.5px solid #DDD6C4;border-radius:12px;padding:10px 12px;width:100%}
+.field input:focus,.field select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);background:#EFEBDF;border-radius:10px;padding:8px 10px}
+.cta{margin-top:auto;border:0;border-radius:999px;background:var(--forest);color:var(--ivory);font:800 16px var(--display);padding:14px;cursor:pointer}
+.cta.secondary{background:transparent;color:var(--forest);border:2px solid var(--forest)}
+.trays{display:flex;gap:6px}
+.trays button{flex:1;border:1.5px solid #DDD6C4;background:#fff;border-radius:10px;padding:6px;font:700 13px var(--display);color:var(--ink);cursor:pointer}
+.trays button[aria-pressed="true"]{border-color:var(--forest);background:#E8EFE9}
+.cam{background:var(--blot);border-radius:14px;padding:6px;position:relative}
+.cam svg{display:block;width:100%;height:auto}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#E8EFE9;border-radius:12px;padding:8px 12px}
+.tile span{font-size:12px;color:var(--muted)}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.note{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700}
+.note.ok{background:#E3F4EA;color:#1F6B47}.note.warn{background:#FFF4D6;color:#7A5A12}
+.result{border-radius:16px;padding:14px 16px;border:2px solid}
+.result .cat{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.result .big{font-size:52px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.r-alert{background:#FBE6E4;border-color:var(--coral)}.r-alert .cat{color:#9E2F2F}
+.r-invalid{background:#ECEBFA;border-color:#9B98D8}.r-invalid .cat{color:#40408A}
+.r-none{background:#FFF6E0;border-color:var(--amber)}.r-none .cat{color:#7A5A12}
+.r-ok{background:#E3F4EA;border-color:#3E9F73}.r-ok .cat{color:#1F6B47}
+.bars{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:76px 1fr 44px;align-items:center;gap:8px}
+.bar i{display:block;height:14px;border-radius:7px;background:#E6E1D3;position:relative;overflow:visible}
+.bar i em{position:absolute;inset:0 auto 0 0;border-radius:7px}
+.bar i u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+ol.actions{margin:0;padding-left:20px;display:grid;gap:4px;font-weight:600}
+.fine{font-size:11.5px;color:var(--muted);text-align:center}
+/* console */
+.console{background:rgba(20,27,58,.85);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:16px;min-width:0}
+.console h3,.bench h3{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.gates{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.gate{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:12px 14px}
+.gate .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--gold);color:var(--night);font-size:13px}
+.gate b{display:block;font-size:15px}
+.gate span{color:var(--lav);font:400 13px var(--mono);overflow-wrap:anywhere}
+.chip{font:700 11px var(--mono);letter-spacing:.05em;padding:6px 9px;border-radius:999px;white-space:nowrap}
+.pass{background:rgba(121,216,171,.16);color:var(--mint)}.fail{background:rgba(233,130,130,.18);color:var(--coral)}.info{background:rgba(201,200,240,.14);color:var(--lav)}.hold{background:rgba(242,193,78,.18);color:var(--amber)}
+.verdict{border-radius:16px;padding:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:2px solid var(--line)}
+.verdict strong{font-size:20px}
+.scen{display:flex;flex-wrap:wrap;gap:8px}
+.scen button{border:1.5px solid var(--line);background:var(--panel);color:var(--ivory);border-radius:999px;padding:8px 14px;font:700 13px var(--display);cursor:pointer}
+.scen button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--lav);font-size:12.5px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* bench */
+.bench{background:rgba(20,27,58,.85);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:14px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.controls .field label{color:var(--lav)}
+.controls .field input,.controls .field select{background:var(--panel);color:var(--ivory);border-color:var(--line);width:150px}
+.runbtn{border:0;border-radius:12px;background:var(--gold);color:var(--night);font:800 15px var(--display);padding:12px 18px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--panel);border-radius:14px;padding:12px 14px}
+.kpi span{font-size:12px;color:var(--lav);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{display:block;font:700 30px var(--mono);font-variant-numeric:tabular-nums}
+.report{background:var(--panel);border-radius:14px;padding:14px;overflow-x:auto;font:400 12.5px/1.55 var(--mono);color:var(--lav);white-space:pre}
+.foot{color:var(--lav);font-size:12.5px;display:grid;gap:4px}
+.foot b{color:var(--ivory)}
+@media (prefers-reduced-motion:no-preference){.gate,.result,.verdict{transition:background .25s,border-color .25s}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>BeejSakshi</h1><p>Reference-controlled seed-lot screening for hybrid maize · FPOs, before distribution</p></div>
+    <span class="badge">Concept prototype · simulated data · not field-validated</span>
+  </header>
+  <div class="team">Team OUT OF BOUNDS · SJCE, Mysore · Ullas M A, Shashank J, Bunny Shankar · HackKshetra 3.0 screening round</div>
+
+  <div class="grid">
+    <div class="phone" aria-label="App concept">
+      <div class="screen">
+        <div class="status"><span>10:42</span><span>offline · laptop server</span></div>
+        <div class="appbar"><h2>BeejSakshi</h2><small id="sub">New screen · day 0</small></div>
+        <nav class="steps" aria-label="Steps">
+          <button id="t1" aria-current="step">1 · Set up</button><button id="t2">2 · Inspect</button><button id="t3">3 · Result</button>
+        </nav>
+
+        <section id="s1" style="display:grid;gap:12px;flex:1">
+          <div class="field"><label for="crop">Crop</label><select id="crop"><option>Hybrid maize</option></select></div>
+          <div class="field"><label for="lot">Lot no. (typed from packet)</label><input id="lot" value="MZ-24-0917"></div>
+          <div class="field"><label for="claim">Label germination claim (%)</label><input id="claim" type="number" min="50" max="99" value="90"></div>
+          <div class="field"><label for="ref">Reference lot</label><select id="ref"><option>R-01 · notified-lab result 96%</option></select></div>
+          <div class="hint">Layout: 4 trays × (25 purchased + 25 reference) seeds in a checkerboard, 4 markers per tray. QR pre-fill is optional; manual entry always works.</div>
+          <button class="cta" id="go2">Load day-7 capture (replay)</button>
+        </section>
+
+        <section id="s2" hidden style="display:grid;gap:10px;flex:1">
+          <div class="trays" role="group" aria-label="Tray"></div>
+          <div class="cam"><svg id="tray" viewBox="0 0 520 330" role="img" aria-label="Tray with per-seed AI annotations"></svg></div>
+          <div class="legend"><span><i class="sw" style="background:#5FD39A"></i>sprouted</span><span><i class="sw" style="background:#B9BCD3"></i>no sprout</span><span><i class="sw" style="background:#F2C14E"></i>uncertain</span><span>gold = purchased · ivory = reference</span></div>
+          <div class="tiles"><div class="tile"><span>Purchased · all trays</span><b id="kp">–</b></div><div class="tile"><span>Reference · all trays</span><b id="kr">–</b></div></div>
+          <div id="rev" class="note ok"></div>
+          <button class="cta" id="go3">See screening result</button>
+        </section>
+
+        <section id="s3" hidden style="display:grid;gap:12px;flex:1">
+          <div id="res" class="result"></div>
+          <div class="bars" id="bars"></div>
+          <div><b style="color:var(--forest)">Recommended next action</b><ol class="actions" id="acts"></ol></div>
+          <p class="fine">Screening evidence, not certification. Sprouting = radicle visible, not ISTA germination.</p>
+          <button class="cta" id="rep">Generate report</button>
+        </section>
+      </div>
+    </div>
+
+    <div class="console">
+      <h3>Decision engine · live</h3>
+      <div class="scen" role="group" aria-label="Scenario">
+        <button data-s="A" aria-pressed="true">A · reference sprouts well</button>
+        <button data-s="B">B · reference also struggles</button>
+        <button data-s="C">C · good lot</button>
+        <button data-s="R">Random lot</button>
+      </div>
+      <div class="controls" id="randCtl" hidden>
+        <div class="field"><label for="tp">True purchased %</label><input id="tp" type="number" min="40" max="99" value="80"></div>
+        <div class="field"><label for="tr">True reference %</label><input id="tr" type="number" min="40" max="99" value="96"></div>
+        <button class="runbtn" id="redraw">Draw new trays</button>
+      </div>
+      <ul class="gates" id="gates"></ul>
+      <div class="verdict" id="verdict"></div>
+      <p class="foot" style="margin:0">Pre-specified rule, one look, α = 0.05 (port of <b>scripts/stats_v2.py</b>). Alert needs reference ≥ claim, exact 95% upper bound &lt; claim and Mantel–Haenszel p &lt; 0.05. Uncertain seeds are counted both ways; a person is asked only when that flips the decision. The reference flags unreliable conditions; it cannot prove the cause.</p>
+    </div>
+  </div>
+
+  <section class="bench">
+    <h3>Simulation bench · not field validation</h3>
+    <div class="controls">
+      <div class="field"><label for="mp">True purchased %</label><input id="mp" type="number" min="40" max="99" value="80"></div>
+      <div class="field"><label for="mr">True reference %</label><input id="mr" type="number" min="40" max="99" value="96"></div>
+      <div class="field"><label for="mi">Tray correlation (ICC)</label><select id="mi"><option value="0">0 · independent</option><option value="0.05">0.05</option><option value="0.1">0.10</option></select></div>
+      <div class="field"><label for="mn">Simulated screens</label><select id="mn"><option>1000</option><option selected>2000</option><option>4000</option></select></div>
+      <button class="runbtn" id="run">Run simulation</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>Shortfall alert</span><b id="ka">–</b></div>
+      <div class="kpi"><span>Invalid screen</span><b id="ki">–</b></div>
+      <div class="kpi"><span>No shortfall detected</span><b id="kn">–</b></div>
+      <div class="kpi"><span>Consistent with claim</span><b id="kc">–</b></div>
+    </div>
+    <p class="foot" style="margin:0">Browser re-implementation with a fixed seed. Deck figures come from the Python run (4,000 runs per case, seeds 1–3): false alerts 3–5% at the claim, a lot at 80% caught 39–80%, both-lots-depressed screens called invalid 85–98%.</p>
+    <div id="reportBox" hidden><h3 style="margin-bottom:8px">Evidence record</h3><div class="report" id="report"></div></div>
+  </section>
+
+  <footer class="foot">
+    <span><b>What is real here:</b> the decision rule and its statistics run live in your browser. <b>What is simulated:</b> seed images, AI scores and tray outcomes. The capture and classifier pipeline (OpenCV markers, MobileNetV3 → ONNX, FastAPI + SQLite) is the 24-hour hackathon build.</span>
+    <span>Hashes prove a record was not altered after capture; they do not prove the physical sample is genuine. Every alert needs confirmation by a notified seed-testing lab.</span>
+  </footer>
+</div>
+
+<script>
+// ---------- statistics (port of scripts/stats_v2.py) ----------
+function lgamma(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const k of c)s+=k/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=300;m++){let m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function betaInv(p,a,b){let lo=0,hi=1;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(ibeta(m,a,b)<p)lo=m;else hi=m}return (lo+hi)/2}
+function ncdf(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989422804014327*Math.exp(-z*z/2),p=d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-p:p}
+function phi(tr,m=25){const x=tr.reduce((a,b)=>a+b,0),n=m*tr.length,p=x/n;if(p<=0||p>=1)return 1;const chi=tr.reduce((s,t)=>s+(t-m*p)**2/(m*p*(1-p)),0);return Math.max(1,chi/(tr.length-1))}
+function mhP(test,ref,m=25){let A=0,E=0,V=0;test.forEach((a,i)=>{const c=ref[i],N=2*m,t=a+c,f=N-t;A+=a;E+=m*t/N;V+=m*m*t*f/(N*N*(N-1))});if(V===0)return 1;const z=(E-A-.5)/Math.sqrt(V);return 1-ncdf(z)}
+// test: per-tray counts with uncertain seeds counted as sprouted; unc: number of uncertain test seeds
+function decide(test,ref,claim,unc=0,m=25,a=.05){const n=m*test.length,xhi=test.reduce((s,v)=>s+v,0),xlo=xhi-unc,rs=ref.reduce((s,v)=>s+v,0);
+  if(rs<claim*n)return{cat:"INVALID",rs,n,xhi,xlo};const f=phi(test,m),ne=n/f;
+  const U=xhi<n?betaInv(1-a,xhi/f+1,ne-xhi/f):1,L=xlo>0?betaInv(a,xlo/f,ne-xlo/f+1):0,p=mhP(test,ref,m);
+  const cat=(U<claim&&p<a)?"ALERT":(L>=claim?"CONSISTENT":"NONE");return{cat,rs,n,xhi,xlo,f,U,L,p}}
+// ---------- seeded RNG ----------
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function betaVar(r,a,b){const g=k=>{if(k<1)return g(k+1)*Math.pow(r(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{const u1=r(),u2=r();x=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);v=1+c*x}while(v<=0);v=v*v*v;const u=r();if(u<1-.0331*x**4||Math.log(u)<.5*x*x+d*(1-v+Math.log(v)))return d*v}};const x=g(a),y=g(b);return x/(x+y)}
+// ---------- scenarios ----------
+const PRESETS={A:{test:[20,19,21,18],ref:[24,23,24,23],unc:[1,1,1,0]},B:{test:[20,19,21,18],ref:[20,19,21,20],unc:[1,1,1,0]},C:{test:[25,24,25,24],ref:[24,24,25,24],unc:[0,1,0,0]}};
+let S={key:"A",trays:[],tray:0,resolved:{},step:1};
+function layout(counts,seed){const r=rng(seed);const trays=[];for(let t=0;t<4;t++){const st=Array(25).fill("n");const tg=counts.test[t],u=counts.unc[t];const idx=[...Array(25).keys()].sort(()=>r()-.5);
+  for(let i=0;i<tg;i++)st[idx[i]]=i<u?"u":"g";const rf=Array(25).fill("n");const j=[...Array(25).keys()].sort(()=>r()-.5);for(let i=0;i<counts.ref[t];i++)rf[j[i]]="g";trays.push({test:st,ref:rf})}return trays}
+function randomCounts(tp,tr,seed){const r=rng(seed);const c={test:[],ref:[],unc:[]};for(let t=0;t<4;t++){let g=0,u=0;for(let i=0;i<25;i++){if(r()<tp){g++;if(r()<.04)u++}}let rr=0;for(let i=0;i<25;i++)if(r()<tr)rr++;c.test.push(g);c.ref.push(rr);c.unc.push(u)}return c}
+let drawSeed=11;
+function load(key){S.key=key;S.resolved={};S.tray=0;let c;if(key==="R"){c=randomCounts(+tp.value/100,+tr.value/100,drawSeed)}else c=PRESETS[key];S.trays=layout(c,key==="R"?drawSeed+5:{A:3,B:3,C:7}[key]);render()}
+// ---------- derived counts with human taps applied ----------
+function counts(){const test=[],ref=[];let unc=0,uncList=[];S.trays.forEach((t,ti)=>{let g=0;t.test.forEach((s,si)=>{const k=ti+"-"+si;if(s==="g")g++;else if(s==="u"){if(S.resolved[k]==="g")g++;else if(S.resolved[k]==="n"){}else{g++;unc++;uncList.push(k)}}});test.push(g);ref.push(t.ref.filter(s=>s==="g").length)});return{test,ref,unc,uncList}}
+function evaluate(){const claim=(+document.getElementById("claim").value||90)/100;const c=counts();const d=decide(c.test,c.ref,claim,c.unc);
+  const hiCat=decide(c.test,c.ref,claim,0).cat;const loTest=c.test.slice();c.uncList.forEach(k=>{loTest[+k.split("-")[0]]--});const loCat=decide(loTest,c.ref,claim,0).cat;
+  return{claim,c,d,review:c.unc>0&&hiCat!==loCat,hiCat,loCat}}
+// ---------- rendering ----------
+const $=id=>document.getElementById(id);
+function kernel(cx,cy,w,h,kind,state,overlay,key){const fill=kind==="t"?"url(#kg)":"url(#kw)",stroke=kind==="t"?"#8A5A14":"#79D8AB";
+  const d=`M${cx-w/2},${cy-h*.18} C${cx-w/2},${cy-h*.56} ${cx+w/2},${cy-h*.56} ${cx+w/2},${cy-h*.18} L${cx+w*.17},${cy+h*.44} Q${cx},${cy+h*.54} ${cx-w*.17},${cy+h*.44} Z`;
+  let s="";const ty=cy+h*.47;if(state==="g")s+=`<path d="M${cx},${ty} C${cx+5},${ty+9} ${cx-6},${ty+17} ${cx+2},${ty+25}" stroke="#F5F3EB" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if(state==="u")s+=`<path d="M${cx},${ty} l1,6" stroke="#F5F3EB" stroke-width="2.6" stroke-linecap="round"/>`;
+  s+=`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${kind==="t"?1.3:2}" ${state==="n"?'opacity=".5"':""}/>`;
+  if(overlay){const col=state==="g"?"#5FD39A":state==="n"?"#B9BCD3":"#F2C14E";s+=`<rect x="${cx-18}" y="${cy-20}" width="36" height="52" rx="6" fill="none" stroke="${col}" stroke-width="${state==="u"?3:1.6}" ${state==="u"?'stroke-dasharray="5 3"':""}/>`;
+    if(state==="u")s+=`<rect class="tap" data-k="${key}" x="${cx-20}" y="${cy-22}" width="40" height="56" fill="transparent" style="cursor:pointer"><title>Uncertain seed: tap to review</title></rect>`}
+  return s}
+function drawTray(){const t=S.trays[S.tray];let s=`<defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6CD72"/><stop offset="1" stop-color="#C9862A"/></linearGradient><linearGradient id="kw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF8EF"/><stop offset="1" stop-color="#D6CDB6"/></linearGradient></defs>`;
+  [[6,6],[478,6],[6,288],[478,288]].forEach(([x,y])=>s+=`<rect x="${x}" y="${y}" width="36" height="36" fill="#F5F3EB"/><rect x="${x+9}" y="${y+9}" width="18" height="18" fill="#0C1425"/>`);
+  let ti=0,ri=0;for(let r=0;r<5;r++)for(let c=0;c<10;c++){const cx=52+c*46,cy=46+r*58;if((r+c)%2===0){const k=S.tray+"-"+ti;let st=t.test[ti];if(st==="u"&&S.resolved[k])st=S.resolved[k];s+=kernel(cx,cy,20,26,"t",st,true,k);ti++}else{s+=kernel(cx,cy,20,26,"r",t.ref[ri],true,"");ri++}}
+  $("tray").innerHTML=s;$("tray").querySelectorAll(".tap").forEach(el=>el.addEventListener("click",()=>tap(el.dataset.k)))}
+function tap(k){const ev=evaluate();if(!ev.review){$("rev").textContent="This seed cannot change the decision, so no review is needed.";return}
+  const cur=S.resolved[k];S.resolved[k]=cur==="g"?"n":"g";render()}
+function render(){
+  document.querySelectorAll(".scen button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===S.key));$("randCtl").hidden=S.key!=="R";
+  const tb=document.querySelector(".trays");tb.innerHTML=[0,1,2,3].map(i=>`<button aria-pressed="${i===S.tray}" data-i="${i}">Tray ${i+1}</button>`).join("");tb.querySelectorAll("button").forEach(b=>b.onclick=()=>{S.tray=+b.dataset.i;render()});
+  drawTray();const ev=evaluate(),{c,d,claim}=ev;const xp=c.test.reduce((a,b)=>a+b,0),xr=c.ref.reduce((a,b)=>a+b,0);
+  $("kp").textContent=xp+"/100";$("kr").textContent=xr+"/100";
+  const rv=$("rev");if(c.unc===0){rv.className="note ok";rv.textContent="No uncertain seeds left: every seed decided."}else if(ev.review){rv.className="note warn";rv.textContent=`${c.unc} uncertain seed(s) could change the decision: tap the amber boxes to confirm.`}else{rv.className="note ok";rv.textContent=`${c.unc} uncertain seed(s) counted both ways: decision unchanged, no review needed.`}
+  // gates
+  const pct=v=>(v*100).toFixed(1)+"%",g=[];g.push(["Capture gate","4 trays · markers locked · seed IDs matched (replay)","pass","PASS"]);
+  g.push(["Reference gate",`reference ${xr}/100 vs claim ${Math.round(claim*100)}%`,d.cat==="INVALID"?"fail":"pass",d.cat==="INVALID"?"INVALID":"PASS"]);
+  if(d.cat!=="INVALID"){g.push(["Tray overdispersion",`φ = ${d.f.toFixed(2)} (floored at 1) · n_eff = ${(100/d.f).toFixed(0)}`,"info","INFO"]);
+    g.push(["Exact upper bound",`95% upper bound ${pct(d.U)} vs claim ${Math.round(claim*100)}%`,d.U<claim?"fail":"pass",d.U<claim?"BELOW":"NOT BELOW"]);
+    g.push(["Purchased vs reference",`Mantel–Haenszel one-sided p = ${d.p<.001?d.p.toExponential(1):d.p.toFixed(3)}`,d.p<.05?"fail":"pass",d.p<.05?"LOWER":"NO GAP"]);
+    g.push(["Uncertainty both ways",`as sprouted → ${ev.hiCat} · as not → ${ev.loCat}`,ev.review?"hold":"pass",ev.review?"HUMAN TAP":"NO REVIEW"])}
+  $("gates").innerHTML=g.map((x,i)=>`<li class="gate"><span class="n">${i+1}</span><div><b>${x[0]}</b><span>${x[1]}</span></div><span class="chip ${x[2]}">${x[3]}</span></li>`).join("");
+  const V={ALERT:["Provisional shortfall alert","var(--coral)","Hold the lot · confirm at a notified lab"],INVALID:["Invalid screen","#9B98D8","Conditions failed the control · retest, no verdict on seed"],NONE:["No shortfall detected","var(--amber)","Inconclusive at this sample size · not a certificate"],CONSISTENT:["Consistent with claim","var(--mint)","Under these conditions · still not certification"]}[d.cat];
+  $("verdict").style.borderColor=V[1];$("verdict").innerHTML=`<strong style="color:${V[1]}">${V[0]}</strong><span style="color:var(--lav)">${V[2]}</span>`;
+  // result screen
+  const cls={ALERT:"r-alert",INVALID:"r-invalid",NONE:"r-none",CONSISTENT:"r-ok"}[d.cat];$("res").className="result "+cls;
+  $("res").innerHTML=`<div class="cat">${d.cat==="ALERT"?"Provisional shortfall alert":V[0]}</div><div class="big">${xp}%</div><div style="font-size:13px;color:var(--muted)">visible sprouting, purchased lot · reference ${xr}% ${d.cat==="INVALID"?"✕ below claim":"✓ valid"}</div>`;
+  const bar=(l,v,col)=>`<div class="bar"><span>${l}</span><i><em style="width:${v}%;background:${col}"></em><u style="left:${claim*100}%"></u></i><span>${v}%</span></div>`;
+  $("bars").innerHTML=bar("Purchased",xp,d.cat==="ALERT"?"#E98282":"#C9A24A")+bar("Reference",xr,d.cat==="INVALID"?"#9B98D8":"#3E9F73")+`<div style="text-align:right">tick = claim ${Math.round(claim*100)}%</div>`;
+  const A={ALERT:["Hold the lot from distribution","Share the report with the supplier","Send a sealed sample to a notified lab"],INVALID:["Do not judge the seed","Check temperature and moisture log","Repeat the screen with fresh reference seed"],NONE:["Distribute as planned if no other concern","Escalate to a lab if complaints arise","Keep the sealed counter-sample"],CONSISTENT:["Distribute as planned","Keep the sealed counter-sample","File the report with the lot record"]}[d.cat];
+  $("acts").innerHTML=A.map(x=>`<li>${x}</li>`).join("");
+  ["s1","s2","s3"].forEach((id,i)=>$(id).hidden=S.step!==i+1);["t1","t2","t3"].forEach((id,i)=>i+1===S.step?$(id).setAttribute("aria-current","step"):$(id).removeAttribute("aria-current"));
+  $("sub").textContent=["New screen · day 0","Inspection · tray "+(S.tray+1)+" of 4 · day 7","Screening result · day 7"][S.step-1]}
+function go(n){S.step=n;render()}
+$("t1").onclick=()=>go(1);$("t2").onclick=()=>go(2);$("t3").onclick=()=>go(3);$("go2").onclick=()=>go(2);$("go3").onclick=()=>go(3);
+document.querySelectorAll(".scen button").forEach(b=>b.onclick=()=>load(b.dataset.s));$("redraw").onclick=()=>{drawSeed++;load("R")};$("claim").onchange=render;
+$("rep").onclick=async()=>{const ev=evaluate();const rec={lot:$("lot").value,crop:"hybrid maize",claim_pct:Math.round(ev.claim*100),purchased_per_tray:ev.c.test,reference_per_tray:ev.c.ref,uncertain_open:ev.c.unc,decision:ev.d.cat,
+  upper_bound:ev.d.U?+ev.d.U.toFixed(3):null,mh_p:ev.d.p?+ev.d.p.toFixed(5):null,human_taps:Object.keys(S.resolved).length,data:"SIMULATED / REPLAY"};
+  let h="(hash unavailable in this browser)";try{const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(rec)));h=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){}
+  $("report").textContent=JSON.stringify(rec,null,2)+"\n\nsha256: "+h+"\n(integrity of this record only, not proof that the physical sample is genuine)";$("reportBox").hidden=false;$("reportBox").scrollIntoView({behavior:"smooth",block:"nearest"})};
+// ---------- Monte Carlo ----------
+$("run").onclick=()=>{const tp=+$("mp").value/100,tr=+$("mr").value/100,icc=+$("mi").value,N=+$("mn").value,claim=(+$("claim").value||90)/100;const r=rng(20261205);const k={ALERT:0,INVALID:0,NONE:0,CONSISTENT:0};
+  const draw=p=>{if(icc<=0)return p;const q=(1-icc)/icc;return betaVar(r,p*q,(1-p)*q)};
+  for(let s=0;s<N;s++){const t=[],f=[];for(let i=0;i<4;i++){const pt=draw(tp),pr=draw(tr);let a=0,b=0;for(let j=0;j<25;j++){if(r()<pt)a++;if(r()<pr)b++}t.push(a);f.push(b)}k[decide(t,f,claim).cat]++}
+  const P=v=>(100*v/N).toFixed(1)+"%";$("ka").textContent=P(k.ALERT);$("ki").textContent=P(k.INVALID);$("kn").textContent=P(k.NONE);$("kc").textContent=P(k.CONSISTENT)};
+load("A");
+</script>
+
+</body>
+</html>
